@@ -1,25 +1,24 @@
-type Item = { id: number; name: string; price: number; available: boolean };
+import type { Menu, TableInfo } from "@/lib/api";
+import { enc } from "@/lib/api";
+import { load, tablePath } from "@/lib/server";
+import { MenuView } from "./menu-view";
 
-const API = process.env.API_URL ?? "http://127.0.0.1:8000";
+type Params = { params: Promise<{ shop: string; table: string }> };
 
-export default async function Menu({ params }: { params: Promise<{ shop: string; table: string }> }) {
+export default async function MenuPage({ params }: Params) {
   const { shop, table } = await params;
-  const res = await fetch(`${API}/shops/${encodeURIComponent(shop)}/menu`, { cache: "no-store" });
-  if (!res.ok) return <p>Menu not found. Please ask the staff.</p>;
-  const items: Item[] = await res.json();
+  const [info, menu] = await Promise.all([
+    load<TableInfo>(tablePath(shop, table)),
+    load<Menu>(`/shops/${enc(shop)}/menu`),
+  ]);
 
   return (
-    <main>
-      <h1>Menu</h1>
-      <p>Table {table}</p>
-      <ul style={{ listStyle: "none", padding: 0 }}>
-        {items.map((i) => (
-          <li key={i.id} style={{ display: "flex", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid #ddd" }}>
-            <span>{i.name}{!i.available && " (sold out)"}</span>
-            <strong>{i.price} birr</strong>
-          </li>
-        ))}
-      </ul>
-    </main>
+    <>
+      <header className="sticky top-0 z-10 -mx-4 mb-2 border-b border-stone-200 bg-stone-50/95 px-4 py-3 backdrop-blur">
+        <h1 className="text-lg font-semibold">{info.shop.name}</h1>
+        <p className="text-sm text-stone-600">Table {info.number}</p>
+      </header>
+      <MenuView shop={shop} table={table} menu={menu} />
+    </>
   );
 }
