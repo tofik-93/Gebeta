@@ -2,7 +2,7 @@
 
 Customers scan the QR code on their table, browse the menu, and send an order; they pay at the café.
 
-Built so far (build steps 1–4 of the requirements):
+Built so far (build steps 1–5 of the requirements):
 
 | | |
 |---|---|
@@ -14,8 +14,10 @@ Built so far (build steps 1–4 of the requirements):
 | FR12 Access control | Staff and owner sign in (scrypt-hashed passwords, HttpOnly session cookie); each sees only their shop; owner-only check ready for owner pages |
 | FR6 Order alerts | `/staff/orders` shows table, items, total and time; new orders arrive live, highlighted with a chime |
 | FR7 Order handling | Accept / reject new orders, mark accepted ones served; other changes are refused |
+| FR8 Menu management | `/owner/menu`: add and edit categories and items, prices and photos (JPEG/PNG/WebP, max 2 MB); name required, price above zero |
+| FR9 Sold out | One switch per item; the server refuses orders containing sold-out items |
 
-Not yet: owner menu editing and sold-out switch, QR code generation, daily sales.
+Not yet: QR code generation (FR10), daily sales (FR11).
 
 ## Backend (terminal 1)
 
@@ -51,6 +53,7 @@ After changing `app/models.py`, create a migration with
 
 - Customer: http://localhost:3000/shop1/table/5
 - Staff: http://localhost:3000/staff/orders (signs in at `/login`)
+- Owner: http://localhost:3000/owner/menu
 
 The browser calls `/api/...`, which Next forwards to the backend (`API_URL`, default
 `http://127.0.0.1:8000`). WebSockets go straight to the backend, because Next rewrites do not
@@ -68,6 +71,8 @@ carry them: by default the same host on port 8000, or set `NEXT_PUBLIC_WS_URL`
 | `DATABASE_URL` | SQLite file | PostgreSQL in Docker or production |
 | `COOKIE_SECURE` | `1` | Session cookie over HTTPS only. Browsers accept it on `http://localhost`; set `0` only to test from a phone on plain-http LAN |
 | `SESSION_HOURS` | `12` | How long a sign-in lasts |
+| `MEDIA_DIR` | `backend/media` | Where uploaded photos are kept; use a persistent volume in production |
+| `MAX_PHOTO_BYTES` | `2097152` (2 MB) | Largest photo accepted |
 | `ALLOWED_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | Sites allowed to open the staff WebSocket; add your real domain |
 
 ## Notes

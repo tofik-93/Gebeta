@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AdminHeader } from "@/components/admin-header";
 import { Button } from "@/components/ui/button";
 import { api, ApiError, enc, type Me, type Order, type OrderStatus } from "@/lib/api";
 import { useLiveFeed, type LiveMessage } from "@/lib/live";
@@ -124,21 +125,11 @@ export function StaffOrders({ me, initial }: { me: Me; initial: Order[] }) {
     }
   }
 
-  async function signOut() {
-    await api("/auth/logout", { method: "POST" }).catch(() => {});
-    location.assign("/login");
-  }
-
   return (
     <div className="mx-auto max-w-5xl px-4 pb-10">
-      <header className="sticky top-0 z-10 -mx-4 mb-4 flex flex-wrap items-center gap-3 border-b border-stone-200 bg-stone-50/95 px-4 py-3 backdrop-blur">
-        <div className="flex-1">
-          <h1 className="text-lg font-semibold">{me.shop_name} · Orders</h1>
-          <p className="text-sm text-stone-600">Signed in as {me.username}</p>
-        </div>
+      <AdminHeader me={me}>
         <ConnectionBadge state={live} />
-        <Button variant="outline" className="h-9" onClick={signOut}>Sign out</Button>
-      </header>
+      </AdminHeader>
 
       {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
 

@@ -18,3 +18,8 @@ ALLOWED_ORIGINS = {
     for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",")
     if o.strip()
 }
+
+# Uploaded menu photos (FR8). Served by the API at /media, which the browser reaches as /api/media.
+MEDIA_DIR = os.getenv("MEDIA_DIR", os.path.join(os.path.dirname(os.path.dirname(__file__)), "media"))
+MEDIA_URL = os.getenv("MEDIA_URL", "/api/media").rstrip("/")
+MAX_PHOTO_BYTES = int(os.getenv("MAX_PHOTO_BYTES", str(2 * 1024 * 1024)))
