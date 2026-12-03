@@ -36,6 +36,8 @@ export type Order = {
   created_at: string;
 };
 
+export type Me = { username: string; role: "staff" | "owner"; shop_slug: string; shop_name: string };
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -59,8 +61,12 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
       const body = await res.json();
       if (typeof body.detail === "string") message = body.detail;
     } catch {}
+    if (res.status === 401 && typeof window !== "undefined" && location.pathname.startsWith("/staff")) {
+      location.href = `/login?next=${encodeURIComponent(location.pathname)}`;
+    }
     throw new ApiError(res.status, message);
   }
+  if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
 

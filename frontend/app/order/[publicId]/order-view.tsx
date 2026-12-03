@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { api, enc, type Order, type OrderStatus } from "@/lib/api";
+import { useState } from "react";
+import { enc, type Order, type OrderStatus } from "@/lib/api";
+import { useLiveFeed } from "@/lib/live";
 import { birr } from "@/lib/money";
 
 const STATUS: Record<OrderStatus, { label: string; note: string; tone: string }> = {
@@ -17,14 +18,11 @@ const FINAL: OrderStatus[] = ["rejected", "served"];
 export function OrderView({ initial }: { initial: Order }) {
   const [order, setOrder] = useState(initial);
 
-  // TODO(FR5): replace polling with the WebSocket feed in build step 4.
-  useEffect(() => {
-    if (FINAL.includes(order.status)) return;
-    const timer = setInterval(() => {
-      api<Order>(`/orders/${enc(order.public_id)}`).then(setOrder).catch(() => {});
-    }, 5000);
-    return () => clearInterval(timer);
-  }, [order.public_id, order.status]);
+  // Live updates (FR5). The feed sends the current state on every (re)connect.
+  const done = FINAL.includes(order.status);
+  const live = useLiveFeed(done ? null : `/ws/orders/${enc(order.public_id)}`, (msg) => {
+    if (msg.type === "order") setOrder(msg.order);
+  });
 
   const s = STATUS[order.status];
   const time = new Date(order.created_at).toLocaleTimeString("en-GB", {
@@ -55,6 +53,7 @@ export function OrderView({ initial }: { initial: Order }) {
       </ul>
 
       <p className="mt-6 text-center text-sm text-stone-600">
+        {!done && live === "offline" && "Reconnecting… "}
         Keep this page open to follow your order.{" "}
         <Link href={`/${enc(order.shop.slug)}/table/${order.table_number}`} className="text-brand underline">
           Order more

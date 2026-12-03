@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session, selectinload
 from .db import get_db
 from .models import Category, Order, OrderLine, Shop, Table
 from .pricing import DuplicateItemError, price_cart
+from .realtime import hub
 from .schemas import (
     CartIn, CategoryOut, MenuItemOut, MenuOut, OrderIn, OrderOut, PricedLineOut, QuoteOut,
     ShopOut, TableOut,
@@ -59,6 +60,13 @@ def order_out(order: Order, shop: Shop) -> OrderOut:
         total_cents=order.total_cents,
         created_at=order.created_at,
     )
+
+
+def publish_order(shop_id: int, order: OrderOut) -> None:
+    """Tell the shop's staff screens and the customer's status page about a new or changed order."""
+    message = {"type": "order", "order": order.model_dump(mode="json")}
+    hub.publish(f"shop:{shop_id}", message)
+    hub.publish(f"order:{order.public_id}", message)
 
 
 @router.get("/shops/{slug}/tables/{number}")
@@ -162,7 +170,9 @@ def place_order(slug: ShopSlug, number: TableNumber, body: OrderIn, db: DB) -> O
             raise
         return order_out(existing, shop)
     db.refresh(order)
-    return order_out(order, shop)
+    out = order_out(order, shop)
+    publish_order(shop.id, out)
+    return out
 
 
 @router.get("/orders/{public_id}")

@@ -67,11 +67,49 @@ class Item(Base):
     category: Mapped[Category] = relationship(back_populates="items")
 
 
+class Role(str, enum.Enum):
+    staff = "staff"
+    owner = "owner"  # can do everything staff can, plus the owner pages
+
+
+class User(Base):
+    __tablename__ = "users"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
+    username: Mapped[str] = mapped_column(String(64), unique=True)
+    password_hash: Mapped[str] = mapped_column(String(200))
+    role: Mapped[Role] = mapped_column(Enum(Role, name="user_role"))
+    active: Mapped[bool] = mapped_column(default=True)
+
+    shop: Mapped[Shop] = relationship()
+
+
+class UserSession(Base):
+    """A signed-in browser. Only a SHA-256 of the cookie token is stored."""
+
+    __tablename__ = "sessions"
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+    user: Mapped[User] = relationship()
+
+
 class OrderStatus(str, enum.Enum):
     new = "new"
     accepted = "accepted"
     rejected = "rejected"
     served = "served"
+
+
+# FR7: new becomes accepted or rejected; only accepted becomes served.
+ALLOWED_TRANSITIONS: dict[OrderStatus, set[OrderStatus]] = {
+    OrderStatus.new: {OrderStatus.accepted, OrderStatus.rejected},
+    OrderStatus.accepted: {OrderStatus.served},
+    OrderStatus.rejected: set(),
+    OrderStatus.served: set(),
+}
 
 
 class Order(Base):

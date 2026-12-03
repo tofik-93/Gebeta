@@ -2,7 +2,7 @@
 
 Customers scan the QR code on their table, browse the menu, and send an order; they pay at the café.
 
-Built so far (build steps 1–2 of the requirements):
+Built so far (build steps 1–4 of the requirements):
 
 | | |
 |---|---|
@@ -10,9 +10,12 @@ Built so far (build steps 1–2 of the requirements):
 | FR3 Cart | Add / change (1–20) / remove; the server prices the cart after every change |
 | FR4 Ordering | Review table, items, total, send; empty carts rejected; double taps make one order; prices copied into the order |
 | FR1 (partial) | `/shop1/table/5` opens that table's menu; unknown shop or table shows an error page |
-| FR5 (partial) | Order status page at an unguessable link; refreshes every 5 s until WebSockets land (step 4) |
+| FR5 Order status | Unguessable link; new / accepted / rejected / served arrive live over a WebSocket |
+| FR12 Access control | Staff and owner sign in (scrypt-hashed passwords, HttpOnly session cookie); each sees only their shop; owner-only check ready for owner pages |
+| FR6 Order alerts | `/staff/orders` shows table, items, total and time; new orders arrive live, highlighted with a chime |
+| FR7 Order handling | Accept / reject new orders, mark accepted ones served; other changes are refused |
 
-Not yet: login, staff and owner pages, WebSockets, QR code generation, sales.
+Not yet: owner menu editing and sold-out switch, QR code generation, daily sales.
 
 ## Backend (terminal 1)
 
@@ -25,12 +28,20 @@ Not yet: login, staff and owner pages, WebSockets, QR code generation, sales.
     export DATABASE_URL=postgresql+psycopg://menu:YOUR_PASSWORD@127.0.0.1:5432/menu
                                   # PowerShell: $env:DATABASE_URL="..."
     alembic upgrade head          # create / update the tables
-    python -m app.seed            # sample café with tables 1–10
+    python -m app.seed            # sample café, tables 1–10, demo sign-ins
     python -m uvicorn app.main:app --reload
 
 Skip Docker and DATABASE_URL to use a local SQLite file instead.
 After changing `app/models.py`, create a migration with
 `alembic revision --autogenerate -m "what changed"` and review it before committing.
+
+### Accounts
+
+`python -m app.seed` prints two development sign-ins (`owner1`, `staff1`). For real accounts:
+
+    python -m app.users add shop1 abebe --role staff     # asks for the password
+    python -m app.users password abebe                   # reset; signs out everywhere
+    python -m app.users disable abebe
 
 ## Frontend (terminal 2)
 
@@ -38,14 +49,31 @@ After changing `app/models.py`, create a migration with
     npm install
     npm run dev
 
-Open http://localhost:3000/shop1/table/5. The browser calls `/api/...`, which Next forwards
-to the backend (`API_URL`, default `http://127.0.0.1:8000`).
+- Customer: http://localhost:3000/shop1/table/5
+- Staff: http://localhost:3000/staff/orders (signs in at `/login`)
+
+The browser calls `/api/...`, which Next forwards to the backend (`API_URL`, default
+`http://127.0.0.1:8000`). WebSockets go straight to the backend, because Next rewrites do not
+carry them: by default the same host on port 8000, or set `NEXT_PUBLIC_WS_URL`
+(e.g. `wss://menu.example.com/api`) when Caddy serves both.
 
 ## Tests
 
     cd backend && pytest
 
+## Settings (backend environment)
+
+| Variable | Default | |
+|---|---|---|
+| `DATABASE_URL` | SQLite file | PostgreSQL in Docker or production |
+| `COOKIE_SECURE` | `1` | Session cookie over HTTPS only. Browsers accept it on `http://localhost`; set `0` only to test from a phone on plain-http LAN |
+| `SESSION_HOURS` | `12` | How long a sign-in lasts |
+| `ALLOWED_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | Sites allowed to open the staff WebSocket; add your real domain |
+
 ## Notes
 
 - Money is stored as whole santim (`price_cents`, 100 = 1 birr) so totals are exact.
 - Order times are stored in UTC and shown in Addis Ababa time.
+- Live updates are sent from inside the single backend process. Running several backend workers
+  would need a shared broker (PostgreSQL LISTEN/NOTIFY or Redis); see `app/realtime.py`.
+- There is no limit yet on repeated wrong passwords; add one before going public.
