@@ -3,7 +3,7 @@ import os
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 
-from . import auth, owner, public, settings, staff, tables
+from . import auth, owner, public, sales, settings, staff, tables
 
 app = FastAPI(title="QR Menu API")
 app.include_router(public.router)
@@ -11,6 +11,7 @@ app.include_router(auth.router)
 app.include_router(staff.router)
 app.include_router(owner.router)
 app.include_router(tables.router)
+app.include_router(sales.router)
 
 os.makedirs(settings.MEDIA_DIR, exist_ok=True)
 app.mount("/media", StaticFiles(directory=settings.MEDIA_DIR), name="media")

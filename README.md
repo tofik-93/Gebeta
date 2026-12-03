@@ -2,7 +2,7 @@
 
 Customers scan the QR code on their table, browse the menu, and send an order; they pay at the café.
 
-Built so far (build steps 1–6 of the requirements):
+All twelve requirements of the first version are built:
 
 | | |
 |---|---|
@@ -17,8 +17,7 @@ Built so far (build steps 1–6 of the requirements):
 | FR8 Menu management | `/owner/menu`: add and edit categories and items, prices and photos (JPEG/PNG/WebP, max 2 MB); name required, price above zero |
 | FR9 Sold out | One switch per item; the server refuses orders containing sold-out items |
 | FR10 Table codes | `/owner/tables`: add tables (one or a range; numbers unique per shop), download each QR code as SVG, or print all as cut-out cards |
-
-Not yet: daily sales (FR11).
+| FR11 Daily sales | `/owner/sales`: count and total of served orders for an Ethiopian local day (UTC+3), with the orders behind them |
 
 ## Backend (terminal 1)
 
@@ -54,7 +53,7 @@ After changing `app/models.py`, create a migration with
 
 - Customer: http://localhost:3000/shop1/table/5
 - Staff: http://localhost:3000/staff/orders (signs in at `/login`)
-- Owner: http://localhost:3000/owner/menu
+- Owner: http://localhost:3000/owner/menu, `/owner/tables`, `/owner/sales`
 
 The browser calls `/api/...`, which Next forwards to the backend (`API_URL`, default
 `http://127.0.0.1:8000`). WebSockets go straight to the backend, because Next rewrites do not
@@ -86,7 +85,8 @@ Phones can't open `localhost`. Put the phone on the same Wi-Fi, start the backen
 ## Notes
 
 - Money is stored as whole santim (`price_cents`, 100 = 1 birr) so totals are exact.
-- Order times are stored in UTC and shown in Addis Ababa time.
+- Order times are stored in UTC and shown in Addis Ababa time. Sales count an order on the
+  day it was placed.
 - Live updates are sent from inside the single backend process. Running several backend workers
   would need a shared broker (PostgreSQL LISTEN/NOTIFY or Redis); see `app/realtime.py`.
 - There is no limit yet on repeated wrong passwords; add one before going public.

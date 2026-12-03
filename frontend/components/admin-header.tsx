@@ -9,6 +9,7 @@ const LINKS = [
   { href: "/staff/orders", label: "Orders", ownerOnly: false },
   { href: "/owner/menu", label: "Menu", ownerOnly: true },
   { href: "/owner/tables", label: "Tables", ownerOnly: true },
+  { href: "/owner/sales", label: "Sales", ownerOnly: true },
 ];
 
 /** Header for the signed-in pages: shop, navigation, extra status and sign out. */
