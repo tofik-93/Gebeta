@@ -23,3 +23,7 @@ ALLOWED_ORIGINS = {
 MEDIA_DIR = os.getenv("MEDIA_DIR", os.path.join(os.path.dirname(os.path.dirname(__file__)), "media"))
 MEDIA_URL = os.getenv("MEDIA_URL", "/api/media").rstrip("/")
 MAX_PHOTO_BYTES = int(os.getenv("MAX_PHOTO_BYTES", str(2 * 1024 * 1024)))
+
+# The customer site's address, printed into table QR codes (FR10). Use the real https domain in
+# production; for phone testing on Wi-Fi use this computer's LAN address, e.g. http://192.168.1.20:3000.
+PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "http://localhost:3000").rstrip("/")

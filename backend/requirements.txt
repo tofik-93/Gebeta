@@ -1,5 +1,6 @@
 fastapi==0.165.1
 uvicorn==0.55.0
+qrcode==8.2  # table QR codes (SVG, no Pillow needed)
 websockets==17.4  # lets uvicorn serve WebSockets
 SQLAlchemy==2.1.9
 alembic==1.20.1

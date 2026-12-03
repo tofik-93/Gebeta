@@ -8,6 +8,7 @@ import { api, type Me } from "@/lib/api";
 const LINKS = [
   { href: "/staff/orders", label: "Orders", ownerOnly: false },
   { href: "/owner/menu", label: "Menu", ownerOnly: true },
+  { href: "/owner/tables", label: "Tables", ownerOnly: true },
 ];
 
 /** Header for the signed-in pages: shop, navigation, extra status and sign out. */
@@ -20,7 +21,7 @@ export function AdminHeader({ me, children }: { me: Me; children?: React.ReactNo
   }
 
   return (
-    <header className="sticky top-0 z-10 -mx-4 mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-stone-200 bg-stone-50/95 px-4 py-3 backdrop-blur">
+    <header className="print:hidden sticky top-0 z-10 -mx-4 mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-stone-200 bg-stone-50/95 px-4 py-3 backdrop-blur">
       <div className="min-w-0">
         <p className="truncate font-semibold">{me.shop_name}</p>
         <p className="text-xs text-stone-500">{me.username} · {me.role}</p>
