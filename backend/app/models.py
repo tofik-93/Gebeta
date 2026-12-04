@@ -144,5 +144,6 @@ class OrderLine(Base):
     name: Mapped[str] = mapped_column(String(120))
     unit_price_cents: Mapped[int]
     quantity: Mapped[int]
+    note: Mapped[str | None] = mapped_column(String(140), default=None)  # from the customer, e.g. "no sugar"
 
     order: Mapped[Order] = relationship(back_populates="lines")

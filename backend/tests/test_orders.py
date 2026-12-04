@@ -133,3 +133,30 @@ def test_order_time_is_utc(client, item):
         {"item_id": item("Tea").id, "quantity": 1},
     ])).json()
     assert order["created_at"].endswith("Z") or order["created_at"].endswith("+00:00")
+
+
+def test_item_note_reaches_staff_and_status_page(staff, item):
+    r = staff.post("/shops/shop1/tables/2/orders", json=order_body([
+        {"item_id": item("Coffee (Buna)").id, "quantity": 1, "note": "  no   sugar\n"},
+        {"item_id": item("Tea").id, "quantity": 1},
+    ]))
+    assert r.status_code == 201
+    order = r.json()
+    assert [line["note"] for line in order["lines"]] == ["no sugar", None]
+    assert staff.get(f"/orders/{order['public_id']}").json()["lines"][0]["note"] == "no sugar"
+    listed = next(o for o in staff.get("/staff/orders").json() if o["public_id"] == order["public_id"])
+    assert listed["lines"][0]["note"] == "no sugar"
+
+
+def test_quote_echoes_cleaned_note(client, item):
+    r = client.post("/shops/shop1/cart/quote", json={"lines": [
+        {"item_id": item("Tea").id, "quantity": 1, "note": "   "},
+    ]}).json()
+    assert r["lines"][0]["note"] is None
+
+
+def test_note_length_limited(client, item):
+    r = client.post("/shops/shop1/cart/quote", json={"lines": [
+        {"item_id": item("Tea").id, "quantity": 1, "note": "x" * 141},
+    ]})
+    assert r.status_code == 422

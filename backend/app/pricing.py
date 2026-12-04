@@ -49,6 +49,7 @@ def price_cart(db: Session, shop: Shop, cart: list[CartLineIn]) -> PricedCart:
             quantity=line.quantity,
             line_total_cents=line_total,
             available=item.available,
+            note=line.note,
         ))
         total += line_total
     return PricedCart(lines=lines, total_cents=total, missing_item_ids=missing)

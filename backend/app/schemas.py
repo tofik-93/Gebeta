@@ -34,9 +34,22 @@ class MenuOut(BaseModel):
     categories: list[CategoryOut]
 
 
+NOTE_MAX = 140
+
+
 class CartLineIn(BaseModel):
     item_id: int
     quantity: int = Field(ge=1, le=20, strict=True)  # FR3: whole number 1..20
+    note: str | None = Field(default=None, max_length=NOTE_MAX)  # e.g. "no sugar"
+
+    @field_validator("note")
+    @classmethod
+    def _clean_note(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        # One line, no control characters, spaces collapsed; blank means no note.
+        cleaned = " ".join("".join(ch if ch.isprintable() else " " for ch in value).split())
+        return cleaned or None
 
 
 class CartIn(BaseModel):
@@ -56,6 +69,7 @@ class PricedLineOut(BaseModel):
     quantity: int
     line_total_cents: int
     available: bool = True
+    note: str | None = None
 
 
 class QuoteOut(BaseModel):

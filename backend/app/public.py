@@ -54,6 +54,7 @@ def order_out(order: Order, shop: Shop) -> OrderOut:
                 unit_price_cents=line.unit_price_cents,
                 quantity=line.quantity,
                 line_total_cents=line.unit_price_cents * line.quantity,
+                note=line.note,
             )
             for line in order.lines
         ],
@@ -155,6 +156,7 @@ def place_order(slug: ShopSlug, number: TableNumber, body: OrderIn, db: DB) -> O
                 name=line.name,
                 unit_price_cents=line.unit_price_cents,
                 quantity=line.quantity,
+                note=line.note,
             )
             for line in priced.lines
         ],

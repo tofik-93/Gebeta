@@ -18,6 +18,7 @@ All twelve requirements of the first version are built:
 | FR9 Sold out | One switch per item; the server refuses orders containing sold-out items |
 | FR10 Table codes | `/owner/tables`: add tables (one or a range; numbers unique per shop), download each QR code as SVG, or print all as cut-out cards |
 | FR11 Daily sales | `/owner/sales`: count and total of served orders for an Ethiopian local day (UTC+3), with the orders behind them |
+| Item notes | Customers can add a short note to each item ("no sugar"), shown to staff on the order |
 
 ## Backend (terminal 1)
 

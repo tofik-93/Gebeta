@@ -42,7 +42,10 @@ export function OrderView({ initial }: { initial: Order }) {
       <ul className="divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white">
         {order.lines.map((line, i) => (
           <li key={i} className="flex justify-between gap-3 p-3">
-            <span>{line.quantity} × {line.name}</span>
+            <span>
+              {line.quantity} × {line.name}
+              {line.note && <span className="block text-sm text-stone-500">{line.note}</span>}
+            </span>
             <span className="tabular-nums">{birr(line.line_total_cents)}</span>
           </li>
         ))}

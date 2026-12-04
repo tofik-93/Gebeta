@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { QuantityStepper } from "@/components/quantity-stepper";
 import { Button, buttonClass } from "@/components/ui/button";
-import { api, ApiError, enc, type Order, type Quote } from "@/lib/api";
+import { api, ApiError, enc, NOTE_MAX, type Order, type Quote } from "@/lib/api";
 import { useCart } from "@/lib/cart";
 import { birr } from "@/lib/money";
 
@@ -46,9 +46,10 @@ export function CartView({ shop, table, menuHref }: { shop: string; table: strin
     setSending(true);
     setError(null);
     try {
+      const { key, lines } = cart.snapshot(); // includes a note saved by this very tap
       const order = await api<Order>(`/shops/${enc(shop)}/tables/${table}/orders`, {
         method: "POST",
-        body: JSON.stringify({ client_key: cart.submitKey, lines: cart.lines }),
+        body: JSON.stringify({ client_key: key, lines }),
       });
       router.replace(`/order/${order.public_id}`);
       cart.clear();
@@ -95,6 +96,10 @@ export function CartView({ shop, table, menuHref }: { shop: string; table: strin
                 Remove
               </Button>
             </div>
+            {line.available && (
+              <NoteField name={line.name} initial={cart.noteOf(line.item_id!)}
+                onSave={(note) => cart.setNote(line.item_id!, note)} />
+            )}
           </li>
         ))}
       </ul>
@@ -124,5 +129,32 @@ export function CartView({ shop, table, menuHref }: { shop: string; table: strin
         </div>
       </div>
     </>
+  );
+}
+
+/** A short request for this item, saved when the field loses focus so typing does not re-price the cart. */
+function NoteField({ name, initial, onSave }: { name: string; initial: string; onSave: (note: string) => void }) {
+  const [open, setOpen] = useState(initial !== "");
+  const [value, setValue] = useState(initial);
+
+  if (!open) {
+    return (
+      <button type="button" className="self-start text-sm text-brand underline" onClick={() => setOpen(true)}>
+        Add a note
+      </button>
+    );
+  }
+  return (
+    <input
+      value={value}
+      maxLength={NOTE_MAX}
+      autoFocus={initial === ""}
+      placeholder="e.g. no sugar, extra spicy"
+      aria-label={`Note for ${name}`}
+      className="h-10 w-full rounded-lg border border-stone-300 bg-white px-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+      onChange={(e) => setValue(e.target.value)}
+      onBlur={() => onSave(value)}
+      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+    />
   );
 }

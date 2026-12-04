@@ -166,7 +166,7 @@ export function StaffOrders({ me, initial }: { me: Me; initial: Order[] }) {
                 <span className="w-16 font-medium">Table {o.table_number}</span>
                 <span className="text-stone-500">{clock(o.created_at)}</span>
                 <span className="flex-1 truncate text-stone-600">
-                  {o.lines.map((l) => `${l.quantity} × ${l.name}`).join(", ")}
+                  {o.lines.map((l) => `${l.quantity} × ${l.name}${l.note ? ` (${l.note})` : ""}`).join(", ")}
                 </span>
                 <span className={o.status === "served" ? "text-emerald-700" : "text-red-700"}>
                   {o.status === "served" ? "Served" : "Rejected"}
@@ -229,9 +229,14 @@ function OrderCard({ order, now, fresh = false, children }: {
       </div>
       <ul className="mb-3 text-base">
         {order.lines.map((l, i) => (
-          <li key={i} className="flex justify-between">
-            <span><strong>{l.quantity}</strong> × {l.name}</span>
-            <span className="tabular-nums text-stone-500">{birr(l.line_total_cents)}</span>
+          <li key={i}>
+            <div className="flex justify-between">
+              <span><strong>{l.quantity}</strong> × {l.name}</span>
+              <span className="tabular-nums text-stone-500">{birr(l.line_total_cents)}</span>
+            </div>
+            {l.note && (
+              <p className="ml-5 rounded bg-amber-50 px-2 py-0.5 text-sm font-medium text-amber-900">“{l.note}”</p>
+            )}
           </li>
         ))}
       </ul>

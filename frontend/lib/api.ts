@@ -10,7 +10,8 @@ export type MenuItem = {
 export type Category = { id: number; name: string; items: MenuItem[] };
 export type Menu = { shop: Shop; categories: Category[] };
 
-export type CartLine = { item_id: number; quantity: number };
+export const NOTE_MAX = 140;
+export type CartLine = { item_id: number; quantity: number; note?: string };
 export type PricedLine = {
   item_id: number | null;
   name: string;
@@ -18,6 +19,7 @@ export type PricedLine = {
   quantity: number;
   line_total_cents: number;
   available: boolean;
+  note?: string | null;
 };
 export type Quote = {
   lines: PricedLine[];
