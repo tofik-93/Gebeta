@@ -38,6 +38,9 @@ export type Order = {
   created_at: string;
 };
 
+export type CallKind = "waiter" | "bill";
+export type TableCall = { id: number; table_number: number; kind: CallKind; created_at: string; done: boolean };
+
 export type Me = { username: string; role: "staff" | "owner"; shop_slug: string; shop_name: string };
 
 export class ApiError extends Error {

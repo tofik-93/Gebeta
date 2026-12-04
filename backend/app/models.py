@@ -147,3 +147,22 @@ class OrderLine(Base):
     note: Mapped[str | None] = mapped_column(String(140), default=None)  # from the customer, e.g. "no sugar"
 
     order: Mapped[Order] = relationship(back_populates="lines")
+
+
+class CallKind(str, enum.Enum):
+    waiter = "waiter"
+    bill = "bill"
+
+
+class TableCall(Base):
+    """A customer asking for a waiter or the bill from their table. Open until staff mark it done."""
+
+    __tablename__ = "table_calls"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
+    table_id: Mapped[int] = mapped_column(ForeignKey("tables.id"))
+    kind: Mapped[CallKind] = mapped_column(Enum(CallKind, name="call_kind"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+
+    table: Mapped[Table] = relationship()

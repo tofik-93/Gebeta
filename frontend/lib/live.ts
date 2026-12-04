@@ -1,9 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Order } from "./api";
+import type { Order, TableCall } from "./api";
 
-export type LiveMessage = { type: "ready" } | { type: "ping" } | { type: "order"; order: Order };
+export type LiveMessage =
+  | { type: "ready" }
+  | { type: "ping" }
+  | { type: "order"; order: Order }
+  | { type: "call"; call: TableCall };
 export type LiveState = "connecting" | "live" | "offline";
 
 /**
