@@ -25,6 +25,9 @@ def db():
 
 @pytest.fixture
 def client(db):
+    from app import login_limit
+
+    login_limit.reset()
     with TestClient(app) as c:
         yield c
 

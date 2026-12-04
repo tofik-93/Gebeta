@@ -12,6 +12,12 @@ COOKIE_SECURE = _flag("COOKIE_SECURE", True)
 SESSION_COOKIE = "qrmenu_session"
 SESSION_HOURS = int(os.getenv("SESSION_HOURS", "12"))
 
+# Wrong-password limits (see login_limit.py): failures allowed per username and per address
+# within the window before that address must wait.
+LOGIN_WINDOW_SECONDS = int(os.getenv("LOGIN_WINDOW_SECONDS", str(15 * 60)))
+LOGIN_MAX_PER_USER = int(os.getenv("LOGIN_MAX_PER_USER", "5"))
+LOGIN_MAX_PER_ADDRESS = int(os.getenv("LOGIN_MAX_PER_ADDRESS", "20"))
+
 # Browser origins allowed to open the staff WebSocket (protects against cross-site use of the cookie).
 ALLOWED_ORIGINS = {
     o.strip()

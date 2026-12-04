@@ -97,3 +97,53 @@ def test_each_user_sees_only_their_own_shop(client, db, item):
     assert client.get("/staff/orders").json() == []
     r = client.post(f"/staff/orders/{order['public_id']}/status", json={"status": "accepted"})
     assert r.status_code == 404
+
+
+def _try(client, username, password="nope"):
+    return client.post("/auth/login", json={"username": username, "password": password})
+
+
+def test_wrong_passwords_are_limited_per_username(client):
+    for _ in range(5):
+        assert _try(client, "staff1").status_code == 401
+    r = _try(client, "Staff1", "staff1-demo-pass")  # even the right password waits; case doesn't help
+    assert r.status_code == 429
+    assert r.json()["detail"] == "Too many wrong passwords. Try again in 15 minutes."
+    assert 0 < int(r.headers["Retry-After"]) <= 900
+    sign_in(client, "owner1")  # other usernames still work from here
+
+
+def test_limit_lifts_after_window(client, monkeypatch):
+    from app import login_limit
+
+    clock = [1000.0]
+    monkeypatch.setattr(login_limit.time, "monotonic", lambda: clock[0])
+    for _ in range(5):
+        _try(client, "staff1")
+    assert _try(client, "staff1").status_code == 429
+    clock[0] += 15 * 60 + 1
+    sign_in(client, "staff1")
+
+
+def test_success_clears_username_count(client):
+    for _ in range(4):
+        _try(client, "staff1")
+    sign_in(client, "staff1")
+    for _ in range(4):
+        assert _try(client, "staff1").status_code == 401
+    sign_in(client, "staff1")
+
+
+def test_guessing_many_usernames_is_limited_per_address(client):
+    for i in range(20):
+        assert _try(client, f"ghost{i}").status_code == 401
+    assert _try(client, "owner1", "owner1-demo-pass").status_code == 429
+
+
+def test_limit_is_per_address(client):
+    from app import login_limit
+
+    for _ in range(5):
+        login_limit.record_failure("203.0.113.9", "staff1")  # an attacker elsewhere
+    assert login_limit.retry_after("203.0.113.9", "staff1") > 0
+    sign_in(client, "staff1")  # the real staff member, from the café, is not locked out

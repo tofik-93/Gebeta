@@ -1,16 +1,17 @@
 """Sign-in with secure cookie sessions, and the access checks used by staff and owner routes (FR12)."""
 
 import hashlib
+import math
 import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from . import settings
+from . import login_limit, settings
 from .db import get_db
 from .models import Role, User, UserSession, utcnow
 from .passwords import DUMMY_HASH, verify_password
@@ -72,11 +73,24 @@ def me_out(user: User) -> MeOut:
 
 
 @router.post("/login")
-def login(body: LoginIn, response: Response, db: DB) -> MeOut:
-    user = db.scalar(select(User).where(User.username == body.username.strip().lower()))
+def login(body: LoginIn, request: Request, response: Response, db: DB) -> MeOut:
+    username = body.username.strip().lower()
+    address = request.client.host if request.client else "unknown"
+    wait = login_limit.retry_after(address, username)
+    if wait:
+        minutes = max(1, math.ceil(wait / 60))
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            f"Too many wrong passwords. Try again in {minutes} minute{'s' if minutes > 1 else ''}.",
+            headers={"Retry-After": str(wait)},
+        )
+
+    user = db.scalar(select(User).where(User.username == username))
     valid = verify_password(body.password, user.password_hash if user else DUMMY_HASH)
     if user is None or not valid or not user.active:
+        login_limit.record_failure(address, username)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong username or password.")
+    login_limit.record_success(address, username)
 
     token = secrets.token_urlsafe(32)
     expires = utcnow() + timedelta(hours=settings.SESSION_HOURS)

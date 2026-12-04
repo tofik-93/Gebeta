@@ -77,6 +77,7 @@ Phones can't open `localhost`. Put the phone on the same Wi-Fi, start the backen
 | `DATABASE_URL` | SQLite file | PostgreSQL in Docker or production |
 | `COOKIE_SECURE` | `1` | Session cookie over HTTPS only. Browsers accept it on `http://localhost`; set `0` only to test from a phone on plain-http LAN |
 | `SESSION_HOURS` | `12` | How long a sign-in lasts |
+| `LOGIN_MAX_PER_USER` / `LOGIN_MAX_PER_ADDRESS` / `LOGIN_WINDOW_SECONDS` | `5` / `20` / `900` | Wrong-password limits |
 | `PUBLIC_BASE_URL` | `http://localhost:3000` | The customer site address printed into QR codes. Set the real `https://` domain before printing |
 | `MEDIA_DIR` | `backend/media` | Where uploaded photos are kept; use a persistent volume in production |
 | `MAX_PHOTO_BYTES` | `2097152` (2 MB) | Largest photo accepted |
@@ -89,4 +90,7 @@ Phones can't open `localhost`. Put the phone on the same Wi-Fi, start the backen
   day it was placed.
 - Live updates are sent from inside the single backend process. Running several backend workers
   would need a shared broker (PostgreSQL LISTEN/NOTIFY or Redis); see `app/realtime.py`.
-- There is no limit yet on repeated wrong passwords; add one before going public.
+- Wrong passwords are limited per address: 5 for one username, or 20 in all, within 15 minutes,
+  then that address waits. Counts are kept in memory (reset on restart). Behind a proxy, start
+  uvicorn with `--forwarded-allow-ips=<proxy address>` so each customer's real address is used,
+  not the proxy's.
