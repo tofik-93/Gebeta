@@ -20,6 +20,7 @@ All twelve requirements of the first version are built:
 | FR11 Daily sales | `/owner/sales`: count and total of served orders for an Ethiopian local day (UTC+3), with the orders behind them |
 | Item notes | Customers can add a short note to each item ("no sugar"), shown to staff on the order |
 | Call waiter / bill | Buttons on the table's menu; staff see the call live with a chime and mark it done (unanswered calls lapse after 30 minutes) |
+| Calls screen | `/staff/calls`: only the waiter and bill calls, in large print for a tablet at the waiters' station; tables waiting over 5 minutes turn red |
 
 ## Backend (terminal 1)
 

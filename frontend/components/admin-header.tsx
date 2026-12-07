@@ -7,6 +7,7 @@ import { api, type Me } from "@/lib/api";
 
 const LINKS = [
   { href: "/staff/orders", label: "Orders", ownerOnly: false },
+  { href: "/staff/calls", label: "Calls", ownerOnly: false },
   { href: "/owner/menu", label: "Menu", ownerOnly: true },
   { href: "/owner/tables", label: "Tables", ownerOnly: true },
   { href: "/owner/sales", label: "Sales", ownerOnly: true },

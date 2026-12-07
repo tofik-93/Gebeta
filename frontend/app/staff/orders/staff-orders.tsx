@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AdminHeader } from "@/components/admin-header";
+import { ConnectionBadge } from "@/components/connection-badge";
 import { Button } from "@/components/ui/button";
 import { api, ApiError, enc, type Me, type Order, type OrderStatus, type TableCall } from "@/lib/api";
+import { callText, chime, minutesAgo, useTableCalls } from "@/lib/calls";
 import { useLiveFeed, type LiveMessage } from "@/lib/live";
 import { birr } from "@/lib/money";
 
@@ -12,36 +14,12 @@ const HIGHLIGHT_MS = 15_000;
 const clock = (iso: string) =>
   new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Addis_Ababa" });
 
-function minutesAgo(iso: string, now: number) {
-  const m = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60_000));
-  return m === 0 ? "just now" : `${m} min ago`;
-}
-
-/** A short two-tone chime. Browsers only allow sound after the page has been tapped once. */
-function chime() {
-  try {
-    const ctx = new AudioContext();
-    [880, 1320].forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.15, ctx.currentTime + i * 0.18);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.18 + 0.3);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(ctx.currentTime + i * 0.18);
-      osc.stop(ctx.currentTime + i * 0.18 + 0.3);
-    });
-    setTimeout(() => ctx.close(), 1000);
-  } catch {}
-}
-
 export function StaffOrders({ me, initial }: { me: Me; initial: Order[] }) {
   const [orders, setOrders] = useState(() => new Map(initial.map((o) => [o.public_id, o])));
-  const [calls, setCalls] = useState<Map<number, TableCall>>(new Map());
-  const knownCalls = useRef<Set<number> | null>(null); // null until the first load, so old calls do not chime
   const [fresh, setFresh] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { open: openCalls, take: takeCalls, finish: finishCall } = useTableCalls(setError);
   const [now, setNow] = useState(() => Date.now());
   const markFresh = useCallback((id: string) => {
     setFresh((prev) => new Set(prev).add(id));
@@ -71,22 +49,6 @@ export function StaffOrders({ me, initial }: { me: Me; initial: Order[] }) {
     setOrders((prev) => new Map(prev).set(order.public_id, order));
   }, []);
 
-  /** Keep open calls; chime for ones this screen has not seen before. */
-  const takeCalls = useCallback((list: TableCall[], replace: boolean) => {
-    const first = knownCalls.current === null;
-    const known = (knownCalls.current ??= new Set());
-    if (!first && list.some((c) => !c.done && !known.has(c.id))) chime();
-    list.forEach((c) => known.add(c.id));
-    setCalls((prev) => {
-      const next = replace ? new Map<number, TableCall>() : new Map(prev);
-      for (const c of list) {
-        if (c.done) next.delete(c.id);
-        else next.set(c.id, c);
-      }
-      return next;
-    });
-  }, []);
-
   const reload = useCallback(async () => {
     try {
       const [list, open] = await Promise.all([api<Order[]>("/staff/orders"), api<TableCall[]>("/staff/calls")]);
@@ -105,20 +67,6 @@ export function StaffOrders({ me, initial }: { me: Me; initial: Order[] }) {
     announce([msg.order]);
     upsert(msg.order);
   }, [announce, upsert, takeCalls]);
-
-  async function finishCall(call: TableCall) {
-    setCalls((prev) => {
-      const next = new Map(prev);
-      next.delete(call.id);
-      return next;
-    });
-    try {
-      await api<TableCall>(`/staff/calls/${call.id}/done`, { method: "POST" });
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Could not save. Check the connection.");
-      reload();
-    }
-  }
 
   // Reload the whole list on every (re)connect, so nothing sent while offline is missed.
   const live = useLiveFeed("/ws/staff", onMessage, reload);
@@ -139,11 +87,6 @@ export function StaffOrders({ me, initial }: { me: Me; initial: Order[] }) {
       done: by(["served", "rejected"]).sort(newestFirst).slice(0, 30),
     };
   }, [orders]);
-
-  const openCalls = useMemo(
-    () => [...calls.values()].sort((a, b) => a.created_at.localeCompare(b.created_at)),
-    [calls],
-  );
 
   useEffect(() => {
     const n = groups.new.length + openCalls.length;
@@ -182,7 +125,7 @@ export function StaffOrders({ me, initial }: { me: Me; initial: Order[] }) {
               className="flex items-center gap-3 rounded-xl border border-sky-300 bg-sky-50 p-3 ring-2 ring-sky-100">
               <span className="text-lg font-bold">Table {c.table_number}</span>
               <span className="font-medium text-sky-900">
-                {c.kind === "bill" ? "wants the bill" : "is calling a waiter"}
+                {callText(c)}
               </span>
               <span className="text-sm text-stone-500" suppressHydrationWarning>{minutesAgo(c.created_at, now)}</span>
               <Button variant="outline" className="ml-auto h-9" onClick={() => finishCall(c)}>Done</Button>
@@ -236,20 +179,6 @@ export function StaffOrders({ me, initial }: { me: Me; initial: Order[] }) {
         </section>
       )}
     </div>
-  );
-}
-
-function ConnectionBadge({ state }: { state: "connecting" | "live" | "offline" }) {
-  const look = {
-    live: ["bg-emerald-500", "Live"],
-    connecting: ["bg-amber-400", "Connecting…"],
-    offline: ["bg-red-500", "Offline – reconnecting"],
-  }[state];
-  return (
-    <span className="flex items-center gap-2 text-sm text-stone-600" role="status">
-      <span className={`size-2.5 rounded-full ${look[0]}`} />
-      {look[1]}
-    </span>
   );
 }
 
