@@ -15,7 +15,7 @@ export default async function MenuPage({ params }: Params) {
 
   return (
     <>
-      <header className="sticky top-0 z-10 -mx-4 mb-2 border-b border-stone-200 bg-stone-50/95 px-4 py-3 backdrop-blur">
+      <header className="pt-4">
         <h1 className="text-lg font-semibold">{info.shop.name}</h1>
         <p className="text-sm text-stone-600">Table {info.number}</p>
         <TableCalls shop={shop} table={table} />

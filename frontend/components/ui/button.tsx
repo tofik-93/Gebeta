@@ -11,7 +11,7 @@ const variants: Record<Variant, string> = {
 export function buttonClass(variant: Variant = "primary", extra = "") {
   return [
     "inline-flex items-center justify-center gap-2 rounded-lg px-4 h-11 text-sm font-medium",
-    "transition-colors disabled:pointer-events-none disabled:opacity-50",
+    "transition-[color,background-color,border-color,transform] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50",
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
     variants[variant],
     extra,
