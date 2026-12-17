@@ -10,6 +10,7 @@ import { Button, buttonClass } from "@/components/ui/button";
 import { api, ApiError, enc, NOTE_MAX, type Order, type Quote } from "@/lib/api";
 import { useCart } from "@/lib/cart";
 import { birr } from "@/lib/money";
+import { rememberOrder } from "@/lib/my-orders";
 
 export function CartView({ shop, table, menuHref }: { shop: string; table: string; menuHref: string }) {
   const router = useRouter();
@@ -54,6 +55,7 @@ export function CartView({ shop, table, menuHref }: { shop: string; table: strin
         method: "POST",
         body: JSON.stringify({ client_key: key, lines }),
       });
+      rememberOrder(shop, table, order.public_id); // so the menu can link back to it
       buzz([20, 50, 30]);
       router.replace(`/order/${order.public_id}`);
       cart.clear();
