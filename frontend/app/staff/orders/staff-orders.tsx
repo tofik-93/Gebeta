@@ -88,6 +88,8 @@ export function StaffOrders({ me, initial }: { me: Me; initial: Order[] }) {
     };
   }, [orders]);
 
+  const toPrepare = useMemo(() => prepareList(groups.accepted), [groups.accepted]);
+
   useEffect(() => {
     const n = groups.new.length + openCalls.length;
     document.title = n ? `(${n}) New orders · QR Menu` : "Orders · QR Menu";
@@ -131,6 +133,26 @@ export function StaffOrders({ me, initial }: { me: Me; initial: Order[] }) {
               <Button variant="outline" className="ml-auto h-9" onClick={() => finishCall(c)}>Done</Button>
             </div>
           ))}
+        </section>
+      )}
+
+      {toPrepare.length > 0 && (
+        <section aria-label="To prepare" className="mb-6 rounded-xl border border-stone-200 bg-white p-4">
+          <h2 className="mb-2 font-semibold text-stone-700">
+            To prepare <span className="font-normal text-stone-400">· all accepted orders</span>
+          </h2>
+          <ul className="flex flex-wrap gap-2">
+            {toPrepare.map((p) => (
+              <li key={p.key} className="rounded-lg bg-stone-100 px-3 py-1.5 text-base">
+                <strong className="tabular-nums">{p.quantity}</strong> × {p.name}
+                {p.notes > 0 && (
+                  <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900">
+                    {p.notes} with {p.notes === 1 ? "note" : "notes"}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
@@ -180,6 +202,23 @@ export function StaffOrders({ me, initial }: { me: Me; initial: Order[] }) {
       )}
     </div>
   );
+}
+
+type PrepareRow = { key: string; name: string; quantity: number; notes: number };
+
+/** Each item's total across the given orders, most first, so the kitchen can make them in batches. */
+function prepareList(orders: Order[]): PrepareRow[] {
+  const rows = new Map<string, PrepareRow>();
+  for (const order of orders) {
+    for (const line of order.lines) {
+      const key = line.item_id !== null ? `id:${line.item_id}` : `name:${line.name}`;
+      const row = rows.get(key) ?? { key, name: line.name, quantity: 0, notes: 0 };
+      row.quantity += line.quantity;
+      if (line.note) row.notes += 1;
+      rows.set(key, row);
+    }
+  }
+  return [...rows.values()].sort((a, b) => b.quantity - a.quantity || a.name.localeCompare(b.name));
 }
 
 function Column({ title, count, empty, children }: {

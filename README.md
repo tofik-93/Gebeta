@@ -21,6 +21,7 @@ All twelve requirements of the first version are built:
 | Item notes | Customers can add a short note to each item ("no sugar"), shown to staff on the order |
 | Call waiter / bill | Buttons on the table's menu; staff see the call live with a chime and mark it done (unanswered calls lapse after 30 minutes) |
 | Your orders | The table's menu lists the orders sent from that phone in the last 12 hours, with their live status, each linking back to its status page |
+| To prepare | `/staff/orders` totals each item across all accepted orders ("7 × Tea"), most first, and flags items with customer notes, so the kitchen can make them in batches |
 | Calls screen | `/staff/calls`: only the waiter and bill calls, in large print for a tablet at the waiters' station; tables waiting over 5 minutes turn red |
 
 ## Backend (terminal 1)
