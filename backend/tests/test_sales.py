@@ -54,7 +54,7 @@ def test_counts_served_orders_of_the_ethiopian_day(owner, db):
 
 def test_empty_day(owner):
     r = owner.get("/owner/sales?day=2020-01-01").json()
-    assert r == {"day": "2020-01-01", "order_count": 0, "total_cents": 0, "orders": []}
+    assert r == {"day": "2020-01-01", "order_count": 0, "total_cents": 0, "items": [], "orders": []}
 
 
 def test_defaults_to_today_and_follows_real_orders(owner, item):
@@ -69,6 +69,45 @@ def test_defaults_to_today_and_follows_real_orders(owner, item):
     after = owner.get("/owner/sales").json()
     assert after["order_count"] == before["order_count"] + 1
     assert after["total_cents"] == before["total_cents"] + 2000
+
+
+def test_items_sold_on_the_day(owner, db):
+    shop = db.query(Shop).filter_by(slug="shop1").one()
+    table = db.query(Table).filter_by(shop_id=shop.id).first()
+
+    def served(key, lines, status=OrderStatus.served):
+        db.add(Order(shop_id=shop.id, table_id=table.id, client_key=key, status=status,
+                     total_cents=sum(l.unit_price_cents * l.quantity for l in lines),
+                     created_at=datetime(2026, 12, 4, 9, 0, tzinfo=UTC), lines=lines))
+
+    served("a", [OrderLine(item_id=None, name="Tea", unit_price_cents=2000, quantity=2),
+                 OrderLine(item_id=None, name="Cake", unit_price_cents=6000, quantity=1)])
+    served("b", [OrderLine(item_id=None, name="Tea", unit_price_cents=2500, quantity=3)])  # price changed
+    served("c", [OrderLine(item_id=None, name="Juice", unit_price_cents=9900, quantity=5)],
+           status=OrderStatus.rejected)  # not counted
+    db.commit()
+
+    r = owner.get("/owner/sales?day=2026-12-04").json()
+    assert r["items"] == [
+        {"item_id": None, "name": "Tea", "quantity": 5, "total_cents": 2 * 2000 + 3 * 2500},
+        {"item_id": None, "name": "Cake", "quantity": 1, "total_cents": 6000},
+    ]
+    # The items add up to the day's total.
+    assert sum(i["total_cents"] for i in r["items"]) == r["total_cents"]
+
+
+def test_items_grouped_by_menu_item_across_renames(owner, item):
+    from tests.conftest import place
+
+    tea = item("Tea")
+    sign_in(owner, "staff1")
+    for key in ("k-one", "k-two"):
+        order = place(owner, tea.id, key=key)
+        owner.post(f"/staff/orders/{order['public_id']}/status", json={"status": "accepted"})
+        owner.post(f"/staff/orders/{order['public_id']}/status", json={"status": "served"})
+    sign_in(owner, "owner1")
+    rows = [i for i in owner.get("/owner/sales").json()["items"] if i["item_id"] == tea.id]
+    assert len(rows) == 1 and rows[0]["quantity"] == 2
 
 
 def test_only_own_shop(owner, db):

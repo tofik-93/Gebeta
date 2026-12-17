@@ -17,7 +17,7 @@ All twelve requirements of the first version are built:
 | FR8 Menu management | `/owner/menu`: add and edit categories and items, prices and photos (JPEG/PNG/WebP, max 2 MB); name required, price above zero |
 | FR9 Sold out | One switch per item; the server refuses orders containing sold-out items |
 | FR10 Table codes | `/owner/tables`: add tables (one or a range; numbers unique per shop), download each QR code as SVG, or print all as cut-out cards |
-| FR11 Daily sales | `/owner/sales`: count and total of served orders for an Ethiopian local day (UTC+3), with the orders behind them |
+| FR11 Daily sales | `/owner/sales`: count and total of served orders for an Ethiopian local day (UTC+3), what sold (quantity, total and share per item, best sellers first), and the orders behind them |
 | Item notes | Customers can add a short note to each item ("no sugar"), shown to staff on the order |
 | Call waiter / bill | Buttons on the table's menu; staff see the call live with a chime and mark it done (unanswered calls lapse after 30 minutes) |
 | Calls screen | `/staff/calls`: only the waiter and bill calls, in large print for a tablet at the waiters' station; tables waiting over 5 minutes turn red |

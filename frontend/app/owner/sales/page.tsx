@@ -7,7 +7,8 @@ import { loadAuthed } from "@/lib/server";
 
 export const metadata = { title: "Sales · QR Menu" };
 
-type Sales = { day: string; order_count: number; total_cents: number; orders: Order[] };
+type ItemSales = { item_id: number | null; name: string; quantity: number; total_cents: number };
+type Sales = { day: string; order_count: number; total_cents: number; items: ItemSales[]; orders: Order[] };
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -70,6 +71,46 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
         </div>
       </div>
 
+      {sales.items.length > 0 && (
+        <section className="mb-6">
+          <h3 className="mb-2 font-semibold text-stone-700">What sold</h3>
+          <table className="w-full overflow-hidden rounded-xl border border-stone-200 bg-white text-sm">
+            <thead className="bg-stone-100 text-left text-stone-600">
+              <tr>
+                <th className="p-3 font-medium">Item</th>
+                <th className="p-3 text-right font-medium">Sold</th>
+                <th className="p-3 text-right font-medium">Total</th>
+                <th className="hidden p-3 text-right font-medium sm:table-cell">Share</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-200">
+              {sales.items.map((i) => {
+                const share = sales.total_cents ? Math.round((i.total_cents / sales.total_cents) * 100) : 0;
+                return (
+                  <tr key={i.item_id ?? `name:${i.name}`}>
+                    <td className="p-3">
+                      {i.name}
+                      {i.item_id === null && <span className="ml-2 text-xs text-stone-500">(no longer on menu)</span>}
+                    </td>
+                    <td className="p-3 text-right tabular-nums">{i.quantity}</td>
+                    <td className="p-3 text-right tabular-nums">{birr(i.total_cents)}</td>
+                    <td className="hidden p-3 text-right sm:table-cell">
+                      <div className="flex items-center justify-end gap-2">
+                        <div className="h-2 w-20 overflow-hidden rounded-full bg-stone-100" aria-hidden>
+                          <div className="h-full rounded-full bg-stone-700" style={{ width: `${share}%` }} />
+                        </div>
+                        <span className="w-9 tabular-nums text-stone-600">{share}%</span>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </section>
+      )}
+
+      {sales.orders.length > 0 && <h3 className="mb-2 font-semibold text-stone-700">Orders</h3>}
       {sales.orders.length === 0 ? (
         <p className="rounded-xl border border-dashed border-stone-300 p-6 text-center text-stone-500">
           No served orders on this day.
